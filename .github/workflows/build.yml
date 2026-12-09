@@ -25,6 +25,21 @@ jobs:
           echo "$CX_SHA256  $RUNNER_TEMP/cx.tar.gz" | shasum -a 256 -c -
           tar -xzf "$RUNNER_TEMP/cx.tar.gz" -C "$RUNNER_TEMP" sources/wine
 
+      - name: Apply Recall's Wine patches
+        # Overwatch fixes from github.com/AsherJN/recall (Apache-2.0), pinned by commit and
+        # checksum, applied in Recall's order. Soju's GPL-3.0 ncrypt patch is left out.
+        run: |
+          mkdir -p "$RUNNER_TEMP/patches" && cd "$RUNNER_TEMP/patches"
+          while read -r sum name; do
+            curl -fsSL --retry 3 -o "$name" \
+              "https://raw.githubusercontent.com/AsherJN/recall/$RECALL_COMMIT/patches/$name"
+            echo "$sum  $name" | shasum -a 256 -c -
+            git -C "$RUNNER_TEMP/sources/wine" apply --check "$PWD/$name"
+            git -C "$RUNNER_TEMP/sources/wine" apply "$PWD/$name"
+          done < "$GITHUB_WORKSPACE/patches/recall-wine.sha256"
+        env:
+          RECALL_COMMIT: 878223c44cb9edbb3da8c0fb76ff93a3f321353d
+
       - name: Install Homebrew dependencies
         run: |
           # mingw-w64 = GCC cross compiler for the Windows side, the toolchain CrossOver's
