@@ -10,6 +10,8 @@ GitHub Actions build of the Wine tree that CodeWeavers publishes with CrossOver
 - **Not included:** the CrossOver app, its closed-source parts (such as
   `cxcompatdb.so`), and Apple's D3DMetal. None of those are built or shipped here.
 - **Lean build:** no GStreamer, FFmpeg or Vulkan/MoltenVK.
+- **Compiler:** Windows side built with MinGW-w64 GCC (as CrossOver is). An llvm-mingw
+  build had 32-bit DLLs flagged by Sophos as `Mal/EncPk-NS`, a packed-file heuristic.
 - **Run it:** set `DYLD_FALLBACK_LIBRARY_PATH=<install>/lib:/usr/lib` so Wine
   finds the bundled Homebrew libraries.
 
