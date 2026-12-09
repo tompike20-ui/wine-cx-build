@@ -64,6 +64,10 @@ jobs:
             --with-mingw --with-freetype --with-gnutls --with-coreaudio \
             --without-x --without-wayland --without-gstreamer --without-ffmpeg \
             --without-vulkan --without-pulse --without-dbus --without-netapi
+          # CrossOver's CW HACK 25909 (win32u/vulkan.c) uses SONAME_LIBVULKAN without an
+          # #ifdef, so a build without Vulkan needs the name defined. At run time the
+          # dlopen just fails and Vulkan stays off; D3DMetal does not use it.
+          printf '#ifndef SONAME_LIBVULKAN\n#define SONAME_LIBVULKAN "libvulkan.1.dylib"\n#endif\n' >> include/config.h
 
       - name: Upload config.log
         if: always()

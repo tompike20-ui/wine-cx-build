@@ -5,7 +5,8 @@ GitHub Actions build of the Wine tree that CodeWeavers publishes with CrossOver
 
 - **Source:** `crossover-sources-26.3.0.tar.gz` from
   https://www.codeweavers.com/crossover/source, checked against a pinned SHA-256.
-  No patches are applied.
+  No patches are applied; one build define (`SONAME_LIBVULKAN`) is added to `config.h`
+  because a CrossOver change assumes Vulkan is present.
 - **Not included:** the CrossOver app, its closed-source parts (such as
   `cxcompatdb.so`), and Apple's D3DMetal. None of those are built or shipped here.
 - **Lean build:** no GStreamer, FFmpeg or Vulkan/MoltenVK.
