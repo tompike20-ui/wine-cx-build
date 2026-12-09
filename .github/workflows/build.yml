@@ -6,6 +6,7 @@ on:
 env:
   CX_VERSION: 26.3.0
   CX_SHA256: ac99c8ca4b3848f3e81784135f023df266b61c2345726ea55a50b3e030dd6872
+  LLVM_MINGW_TAG: "20260922"
   LLVM_MINGW: llvm-mingw-20260922-ucrt-macos-universal
   LLVM_MINGW_SHA256: 52e5f5a7b131021d0c39a37a38fa380a1da7885cd04bd61afd0cd4ecfb8bc1f3
   PREFIX: /opt/wine-cx
@@ -30,7 +31,7 @@ jobs:
       - name: Fetch llvm-mingw (PE cross compiler)
         run: |
           curl -fL --retry 3 -o "$RUNNER_TEMP/mingw.tar.xz" \
-            "https://github.com/mstorsjo/llvm-mingw/releases/download/${LLVM_MINGW#llvm-mingw-}/$LLVM_MINGW.tar.xz"
+            "https://github.com/mstorsjo/llvm-mingw/releases/download/$LLVM_MINGW_TAG/$LLVM_MINGW.tar.xz"
           echo "$LLVM_MINGW_SHA256  $RUNNER_TEMP/mingw.tar.xz" | shasum -a 256 -c -
           tar -xJf "$RUNNER_TEMP/mingw.tar.xz" -C "$RUNNER_TEMP"
           # Expose only the *-w64-mingw32-* tools: llvm-mingw's bare clang would
