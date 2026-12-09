@@ -38,6 +38,10 @@ jobs:
           # replace Apple's as the host compiler.
           mkdir -p "$RUNNER_TEMP/mingw-bin"
           ln -s "$RUNNER_TEMP/$LLVM_MINGW"/bin/*-w64-mingw32-* "$RUNNER_TEMP/mingw-bin/"
+          # winebuild calls the LLVM linker and archiver tools by bare name.
+          for t in lld-link ld.lld llvm-ar llvm-ranlib llvm-dlltool llvm-lib; do
+            ln -s "$RUNNER_TEMP/$LLVM_MINGW/bin/$t" "$RUNNER_TEMP/mingw-bin/$t"
+          done
           echo "$RUNNER_TEMP/mingw-bin" >> "$GITHUB_PATH"
 
       - name: Install Homebrew dependencies
@@ -52,6 +56,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/build" && cd "$RUNNER_TEMP/build"
           # Lean first build (mac-gaming DEC-005): no GStreamer/FFmpeg/Vulkan.
           # D3DMetal is added on the Mac afterwards, never shipped from here.
+          export i386_CC=i686-w64-mingw32-clang x86_64_CC=x86_64-w64-mingw32-clang
           "$RUNNER_TEMP/sources/wine/configure" \
             --prefix="$PREFIX" \
             --enable-archs=i386,x86_64 \
