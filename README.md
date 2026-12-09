@@ -1,0 +1,21 @@
+# wine-cx-build
+
+GitHub Actions build of the Wine tree that CodeWeavers publishes with CrossOver
+26.3.0 (Wine 11.0 base), for macOS on x86_64 (runs under Rosetta on Apple Silicon).
+
+- **Source:** `crossover-sources-26.3.0.tar.gz` from
+  https://www.codeweavers.com/crossover/source, checked against a pinned SHA-256.
+  No patches are applied.
+- **Not included:** the CrossOver app, its closed-source parts (such as
+  `cxcompatdb.so`), and Apple's D3DMetal. None of those are built or shipped here.
+- **Lean build:** no GStreamer, FFmpeg or Vulkan/MoltenVK.
+- **Run it:** set `DYLD_FALLBACK_LIBRARY_PATH=<install>/lib:/usr/lib` so Wine
+  finds the bundled Homebrew libraries.
+
+Run the workflow by hand (Actions > Build CrossOver Wine > Run workflow).
+The result is a workflow artifact, `wine-cx-26.3.0-x86_64`.
+
+## Licence
+
+Wine is LGPL-2.1-or-later; the built artifact carries that licence. The build
+scripts in this repo are MIT.

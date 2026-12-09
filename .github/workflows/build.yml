@@ -1,0 +1,91 @@
+name: Build CrossOver Wine
+
+on:
+  workflow_dispatch:
+
+env:
+  CX_VERSION: 26.3.0
+  CX_SHA256: ac99c8ca4b3848f3e81784135f023df266b61c2345726ea55a50b3e030dd6872
+  LLVM_MINGW: llvm-mingw-20260922-ucrt-macos-universal
+  LLVM_MINGW_SHA256: 52e5f5a7b131021d0c39a37a38fa380a1da7885cd04bd61afd0cd4ecfb8bc1f3
+  PREFIX: /opt/wine-cx
+  HOMEBREW_NO_ANALYTICS: 1
+  HOMEBREW_NO_AUTO_UPDATE: 1
+
+jobs:
+  build:
+    # x86_64 host: the result runs under Rosetta, like CrossOver's own Wine.
+    runs-on: macos-15-intel
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch CrossOver sources
+        run: |
+          curl -fL --retry 3 -o "$RUNNER_TEMP/cx.tar.gz" \
+            "https://media.codeweavers.com/pub/crossover/source/crossover-sources-$CX_VERSION.tar.gz"
+          echo "$CX_SHA256  $RUNNER_TEMP/cx.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/cx.tar.gz" -C "$RUNNER_TEMP" sources/wine
+
+      - name: Fetch llvm-mingw (PE cross compiler)
+        run: |
+          curl -fL --retry 3 -o "$RUNNER_TEMP/mingw.tar.xz" \
+            "https://github.com/mstorsjo/llvm-mingw/releases/download/${LLVM_MINGW#llvm-mingw-}/$LLVM_MINGW.tar.xz"
+          echo "$LLVM_MINGW_SHA256  $RUNNER_TEMP/mingw.tar.xz" | shasum -a 256 -c -
+          tar -xJf "$RUNNER_TEMP/mingw.tar.xz" -C "$RUNNER_TEMP"
+          # Expose only the *-w64-mingw32-* tools: llvm-mingw's bare clang would
+          # replace Apple's as the host compiler.
+          mkdir -p "$RUNNER_TEMP/mingw-bin"
+          ln -s "$RUNNER_TEMP/$LLVM_MINGW"/bin/*-w64-mingw32-* "$RUNNER_TEMP/mingw-bin/"
+          echo "$RUNNER_TEMP/mingw-bin" >> "$GITHUB_PATH"
+
+      - name: Install Homebrew dependencies
+        run: |
+          brew install --quiet bison flex pkgconf freetype gnutls
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
+
+      - name: Configure
+        run: |
+          sudo mkdir -p "$PREFIX" && sudo chown "$USER" "$PREFIX"
+          mkdir -p "$RUNNER_TEMP/build" && cd "$RUNNER_TEMP/build"
+          # Lean first build (mac-gaming DEC-005): no GStreamer/FFmpeg/Vulkan.
+          # D3DMetal is added on the Mac afterwards, never shipped from here.
+          "$RUNNER_TEMP/sources/wine/configure" \
+            --prefix="$PREFIX" \
+            --enable-archs=i386,x86_64 \
+            --disable-win16 --disable-tests \
+            --with-mingw --with-freetype --with-gnutls --with-coreaudio \
+            --without-x --without-wayland --without-gstreamer --without-ffmpeg \
+            --without-vulkan --without-pulse --without-dbus --without-netapi
+
+      - name: Upload config.log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: config-log
+          path: ${{ runner.temp }}/build/config.log
+          if-no-files-found: ignore
+
+      - name: Build
+        working-directory: ${{ runner.temp }}/build
+        run: make -j"$(sysctl -n hw.ncpu)"
+
+      - name: Install
+        working-directory: ${{ runner.temp }}/build
+        run: make install
+
+      - name: Bundle Homebrew libraries
+        run: python3 scripts/bundle_dylibs.py "$PREFIX" "$(brew --prefix)"
+
+      - name: Package
+        run: |
+          cp README.md "$PREFIX/"
+          tar -C /opt -cJf "$RUNNER_TEMP/wine-cx-$CX_VERSION-x86_64.tar.xz" wine-cx
+          shasum -a 256 "$RUNNER_TEMP/wine-cx-$CX_VERSION-x86_64.tar.xz"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wine-cx-${{ env.CX_VERSION }}-x86_64
+          path: ${{ runner.temp }}/wine-cx-${{ env.CX_VERSION }}-x86_64.tar.xz
+          compression-level: 0
